@@ -20,12 +20,26 @@ export default defineConfig({
   build: { format: 'directory' },
   integrations: [
     sitemap({
+      filter(page) {
+        const { pathname } = new URL(page);
+        return !/^\/page\/\d+\/?$/.test(pathname) && !/^\/category\/[^/]+\/\d+\/?$/.test(pathname);
+      },
       serialize(item) {
+        const pathname = new URL(item.url).pathname;
+        const isHomePage = pathname === '/';
+        const isArticlePage = /^\/[^/]+\/?$/.test(pathname) &&
+          !['/about/', '/contact/', '/disclaimer/', '/privacy-policy/', '/terms/'].includes(pathname);
+        const pageItem = { ...item };
+
+        if (!isHomePage) {
+          delete pageItem.changefreq;
+        }
+
         return {
-          ...item,
+          ...pageItem,
           lastmod: item.lastmod ?? sitemapBuildDate,
-          changefreq: 'daily',
-          priority: 1.0,
+          ...(isHomePage && { changefreq: 'daily' }),
+          priority: isHomePage ? 1.0 : isArticlePage ? 0.8 : pathname.startsWith('/category/') ? 0.7 : 0.5,
         };
       },
     }),
