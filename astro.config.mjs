@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
-import { copyFile } from 'node:fs/promises';
+import { copyFile, unlink } from 'node:fs/promises';
 
 const sitemapBuildDate = new Date();
 const sitemapXmlAlias = {
@@ -8,6 +8,10 @@ const sitemapXmlAlias = {
   hooks: {
     'astro:build:done': async ({ dir }) => {
       await copyFile(new URL('sitemap-0.xml', dir), new URL('sitemap.xml', dir));
+      await Promise.all([
+        unlink(new URL('sitemap-index.xml', dir)),
+        unlink(new URL('sitemap-0.xml', dir)),
+      ]);
     },
   },
 };
