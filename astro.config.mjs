@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
-import { copyFile, unlink } from 'node:fs/promises';
+import { copyFile } from 'node:fs/promises';
 
 const sitemapBuildDate = new Date();
 const sitemapXmlAlias = {
@@ -8,10 +8,6 @@ const sitemapXmlAlias = {
   hooks: {
     'astro:build:done': async ({ dir }) => {
       await copyFile(new URL('sitemap-0.xml', dir), new URL('sitemap.xml', dir));
-      await Promise.all([
-        unlink(new URL('sitemap-index.xml', dir)),
-        unlink(new URL('sitemap-0.xml', dir)),
-      ]);
     },
   },
 };
@@ -24,26 +20,12 @@ export default defineConfig({
   build: { format: 'directory' },
   integrations: [
     sitemap({
-      filter(page) {
-        const { pathname } = new URL(page);
-        return !/^\/page\/\d+\/?$/.test(pathname) && !/^\/category\/[^/]+\/\d+\/?$/.test(pathname);
-      },
       serialize(item) {
-        const pathname = new URL(item.url).pathname;
-        const isHomePage = pathname === '/';
-        const isArticlePage = /^\/[^/]+\/?$/.test(pathname) &&
-          !['/about/', '/contact/', '/disclaimer/', '/privacy-policy/', '/terms/'].includes(pathname);
-        const pageItem = { ...item };
-
-        if (!isHomePage) {
-          delete pageItem.changefreq;
-        }
-
         return {
-          ...pageItem,
+          ...item,
           lastmod: item.lastmod ?? sitemapBuildDate,
-          ...(isHomePage && { changefreq: 'daily' }),
-          priority: isHomePage ? 1.0 : isArticlePage ? 0.8 : pathname.startsWith('/category/') ? 0.7 : 0.5,
+          changefreq: 'daily',
+          priority: 1.0,
         };
       },
     }),
